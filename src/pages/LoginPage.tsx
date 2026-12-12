@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/http';
+import { isDemoMode } from '../api/demo';
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -22,7 +23,7 @@ export default function LoginPage() {
       await login(userName.trim(), password);
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 401 ? 'Invalid user name or password.' : err instanceof ApiError ? err.message : 'Could not reach the server.');
+      setError(err instanceof ApiError && err.status === 401 ? 'Invalid user name or password.' : err instanceof ApiError ? err.message : err instanceof Error ? err.message : 'Could not reach the server.');
     } finally {
       setBusy(false);
     }
@@ -36,6 +37,7 @@ export default function LoginPage() {
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Sign in to continue</Typography>
           <form onSubmit={submit}>
             <Stack spacing={2}>
+              {isDemoMode && <Alert severity="info">Demo access: admin, auditor, or staff · password: demo123</Alert>}
               {error && <Alert severity="error">{error}</Alert>}
               <TextField label="User name" value={userName} onChange={(e) => setUserName(e.target.value)} autoFocus required />
               <TextField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />

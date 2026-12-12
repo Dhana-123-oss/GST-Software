@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, SESSION_EXPIRED_EVENT, tokenStore } from '../api/http';
 import type { LoginResponse, Role, UserDto } from '../api/types';
+import { demoLogin, demoMe, isDemoMode } from '../api/demo';
 
 interface AuthState {
   user: UserDto | null;
@@ -23,6 +24,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Restore the session from a stored token; an invalid or expired token is dropped.
   useEffect(() => {
+    if (isDemoMode) {
+      setUser(demoMe());
+      setReady(true);
+      return;
+    }
     if (!tokenStore.get()) {
       setReady(true);
       return;
@@ -40,6 +46,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (userName: string, password: string) => {
+    if (isDemoMode) {
+      const demoUser = demoLogin(userName, password);
+      tokenStore.set(`demo-${demoUser.id}`);
+      setUser(demoUser);
+      return;
+    }
     const res = await api<LoginResponse>('/auth/login', 'POST', { userName, password });
     tokenStore.set(res.token);
     setUser(res.user);

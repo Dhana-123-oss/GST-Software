@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'kiruba.token';
+import { demoApi, isDemoMode } from './demo';
 
 export interface RowError {
   index: number;
@@ -55,6 +56,7 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
 }
 
 export async function api<T>(path: string, method: string = 'GET', body?: unknown): Promise<T> {
+  if (isDemoMode) return demoApi<T>(path, method, body);
   const init: RequestInit = { method };
   if (body !== undefined) {
     init.headers = { 'Content-Type': 'application/json' };
@@ -67,6 +69,7 @@ export async function api<T>(path: string, method: string = 'GET', body?: unknow
 
 /** Uploads a file as multipart/form-data (e.g. the Excel import). */
 export async function upload<T>(path: string, file: File): Promise<T> {
+  if (isDemoMode) throw new ApiError(501, `File import is unavailable in demo mode (${file.name}).`);
   const form = new FormData();
   form.append('file', file);
   const res = await send(path, { method: 'POST', body: form });
@@ -75,6 +78,7 @@ export async function upload<T>(path: string, file: File): Promise<T> {
 
 /** Downloads a file endpoint (e.g. the Excel export) using the stored token. */
 export async function download(path: string, fallbackName: string): Promise<void> {
+  if (isDemoMode) throw new ApiError(501, 'Export is unavailable in demo mode.');
   const res = await send(path);
   const disposition = res.headers.get('Content-Disposition') ?? '';
   const match = /filename="?([^";]+)"?/i.exec(disposition);
